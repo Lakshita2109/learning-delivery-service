@@ -1,0 +1,82 @@
+# ─────────────────────────────────────────────────────────────
+# Test profile — used for unit tests (no server, no real DB).
+# Integration tests override datasource/redis via Testcontainers.
+# ─────────────────────────────────────────────────────────────
+
+spring:
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: none
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Disable real JWT validation in integration tests;
+          # tests use Spring Security's MockMvc JWT support instead.
+          jwk-set-uri: http://localhost:9999/.well-known/jwks.json
+
+  cache:
+    type: none        # Disable caching in unit/slice tests
+
+logging:
+  level:
+    root: WARN
+    com.xebia.lms.learningdelivery: DEBUG
+    org.springframework.security: WARN
+
+app:
+  aws:
+    region: ap-south-1
+    s3:
+      bucket-name: test-bucket
+      presigned-url-ttl-minutes: 10
+    credentials:
+      access-key: test
+      secret-key: test
+  enrollment:
+    service-url: http://localhost:9998
+  outbox:
+    relay:
+      enabled: false    # Disable background relay in tests
+  scheduler:
+    publish:
+      enabled: false
+    idempotency-cleanup:
+      enabled: false
+  idempotency:
+    ttl-minutes: 60
+  ffmpeg:
+    executable: /usr/bin/ffmpeg
+    timeout-seconds: 60
+  video:
+    temp-dir: /tmp/lms/video-test
+    max-file-size-bytes: 5368709120
+    allowed-mime-types:
+      - video/mp4
+      - video/quicktime
+      - video/x-msvideo
+    conversion:
+      max-retries: 3
+      retry-delay-seconds: 60
+      worker-poll-interval-ms: 5000
+      worker-enabled: false   # disabled in tests
+    hls:
+      segment-duration-seconds: 10
+      resolutions:
+        - label: "720p"
+          width: 1280
+          height: 720
+          video-bitrate: "3000k"
+          audio-bitrate: "128k"
+        - label: "480p"
+          width: 854
+          height: 480
+          video-bitrate: "1500k"
+          audio-bitrate: "128k"
+        - label: "360p"
+          width: 640
+          height: 360
+          video-bitrate: "750k"
+          audio-bitrate: "96k"

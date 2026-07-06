@@ -1,0 +1,51 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Spring Boot
+*.log
+logs/
+/tmp/
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# VS Code
+.vscode/
+.factorypath
+
+# macOS
+.DS_Store
+
+# Gradle (not used but just in case)
+.gradle/
+
+# Environment / secrets – NEVER commit these
+.env
+*.env.*
+application-local.yml
+application-secrets.yml
+
+# Docker volumes (dev)
+postgres-data/
+redis-data/
+localstack-data/
+
+# Video temp files
+/tmp/lms/
+
+# Compiled files
+*.class
+
+# Package files
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar

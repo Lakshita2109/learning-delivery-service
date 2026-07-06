@@ -1,0 +1,99 @@
+# ─────────────────────────────────────────────────────────────
+# Dev profile — overrides for local development
+# ─────────────────────────────────────────────────────────────
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/learning_delivery_db
+    username: lms_user
+    password: lms_password
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 20000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: HikariPool-LearningDelivery-Dev
+
+  data:
+    redis:
+      host: localhost
+      port: 6380
+
+  jpa:
+    show-sql: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Point at LocalStack IAM stub during local dev
+          jwk-set-uri: http://localhost:8080/api/v1/.well-known/jwks.json
+
+logging:
+  level:
+    root: INFO
+    com.xebia.lms.learningdelivery: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
+
+app:
+  aws:
+    region: ap-south-1
+    s3:
+      bucket-name: xebia-lms-learning-local
+      endpoint-override: http://localhost:4566    # LocalStack
+    credentials:
+      access-key: test
+      secret-key: test
+  outbox:
+    relay:
+      poll-interval-ms: 5000
+  ffmpeg:
+    executable: /usr/bin/ffmpeg     # must be installed in the dev container
+    timeout-seconds: 3600
+  video:
+    temp-dir: /tmp/lms/video-conversion
+    max-file-size-bytes: 5368709120
+    allowed-mime-types:
+      - video/mp4
+      - video/quicktime
+      - video/x-msvideo
+    conversion:
+      max-retries: 3
+      retry-delay-seconds: 30       # shorter delay for dev
+      worker-poll-interval-ms: 10000
+      worker-enabled: true
+    hls:
+      segment-duration-seconds: 10
+      resolutions:
+        - label: "720p"
+          width: 1280
+          height: 720
+          video-bitrate: "3000k"
+          audio-bitrate: "128k"
+        - label: "480p"
+          width: 854
+          height: 480
+          video-bitrate: "1500k"
+          audio-bitrate: "128k"
+        - label: "360p"
+          width: 640
+          height: 360
+          video-bitrate: "750k"
+          audio-bitrate: "96k"
+  rate-limiting:
+    enabled: false   # disable rate limiting in dev for easier API testing
+
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+
+
+ 

@@ -1,0 +1,54 @@
+# ─────────────────────────────────────────────────────────────
+# Production profile
+# All sensitive values must be injected via environment vars.
+# ─────────────────────────────────────────────────────────────
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: 25
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: HikariPool-LearningDelivery-Prod
+      leak-detection-threshold: 60000
+
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD:}
+      ssl:
+        enabled: ${SPRING_DATA_REDIS_SSL_ENABLED:false}
+
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    com.xebia.lms.learningdelivery: INFO
+    org.springframework.security: WARN
+  pattern:
+    console: >-
+      {"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSZ}",
+       "level":"%level","traceId":"%X{traceId}",
+       "logger":"%logger{36}","message":"%msg"}%n
+  file:
+    name: /var/log/lms/learning-delivery-service.log
+
+management:
+  tracing:
+    sampling:
+      probability: 0.1
+
+app:
+  aws:
+    credentials:
+      # In production, use IAM Instance Role — leave access-key/secret-key blank
+      access-key:
+      secret-key:

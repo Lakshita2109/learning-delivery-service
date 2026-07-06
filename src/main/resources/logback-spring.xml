@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Xebia LMS — Learning Delivery Service
+  Logback configuration.
+
+  Profiles:
+    default / dev  → coloured console output with trace-ID MDC
+    prod           → structured JSON (one JSON object per log line)
+-->
+<configuration>
+
+  <!-- ── Console appender (default / dev) ─────────────────────────────────── -->
+  <springProfile name="!prod">
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+      <encoder>
+        <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) [%cyan(%thread)] [%yellow(%X{traceId})] %logger{36} - %msg%n</pattern>
+        <charset>UTF-8</charset>
+      </encoder>
+    </appender>
+
+    <root level="INFO">
+      <appender-ref ref="CONSOLE"/>
+    </root>
+
+    <logger name="com.xebia.lms.learningdelivery" level="DEBUG" additivity="false">
+      <appender-ref ref="CONSOLE"/>
+    </logger>
+
+    <logger name="org.hibernate.SQL"                   level="DEBUG" additivity="false">
+      <appender-ref ref="CONSOLE"/>
+    </logger>
+    <logger name="org.springframework.security"        level="INFO"  additivity="false">
+      <appender-ref ref="CONSOLE"/>
+    </logger>
+    <logger name="org.flywaydb"                        level="INFO"  additivity="false">
+      <appender-ref ref="CONSOLE"/>
+    </logger>
+  </springProfile>
+
+  <!-- ── JSON appender (prod) ──────────────────────────────────────────────── -->
+  <springProfile name="prod">
+    <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+      <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+        <includeMdcKeyName>traceId</includeMdcKeyName>
+        <fieldNames>
+          <timestamp>timestamp</timestamp>
+          <version>[ignore]</version>
+          <levelValue>[ignore]</levelValue>
+        </fieldNames>
+        <customFields>{"service":"learning-delivery-service"}</customFields>
+      </encoder>
+    </appender>
+
+    <root level="WARN">
+      <appender-ref ref="JSON_CONSOLE"/>
+    </root>
+
+    <logger name="com.xebia.lms.learningdelivery" level="INFO" additivity="false">
+      <appender-ref ref="JSON_CONSOLE"/>
+    </logger>
+  </springProfile>
+
+</configuration>
