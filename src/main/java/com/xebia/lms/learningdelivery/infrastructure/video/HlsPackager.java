@@ -1,5 +1,6 @@
 package com.xebia.lms.learningdelivery.infrastructure.video;
 
+import com.xebia.lms.learningdelivery.application.port.StoragePort;
 import com.xebia.lms.learningdelivery.config.properties.VideoProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,7 +22,8 @@ import java.util.List;
  * Orchestrates the full HLS packaging pipeline for a single video:
  * <ol>
  *   <li>Creates a temp directory under {@code app.video.temp-dir}.</li>
- *   <li>Downloads the original MP4 from S3.</li>
+ *   <li>Generates a presigned GET URL for the original MP4 in S3 — FFmpeg reads
+ *       the source directly over HTTP, no local download.</li>
  *   <li>Invokes FFmpeg to generate multi-bitrate HLS.</li>
  *   <li>Uploads all HLS files to S3 under the video's HLS prefix.</li>
  *   <li>Cleans up the temp directory.</li>
@@ -35,6 +38,7 @@ import java.util.List;
 public class HlsPackager {
 
     private final S3Client s3Client;
+    private final StoragePort storagePort;
     private final FFmpegExecutor ffmpegExecutor;
     private final FFmpegCommandBuilder commandBuilder;
     private final VideoProperties videoProperties;
@@ -54,25 +58,27 @@ public class HlsPackager {
                                         String sourceBucket, String sourceKey,
                                         String hlsBucket, String hlsPrefix) {
         Path tempRoot = Path.of(videoProperties.video().tempDir(), videoId);
-        Path inputFile = tempRoot.resolve("input.mp4");
         Path hlsOutputDir = tempRoot.resolve("hls");
 
         try {
             // 1. Create temp directories
             Files.createDirectories(hlsOutputDir);
 
-            // 2. Download original MP4 from S3
-            log.info("HlsPackager: downloading source s3://{}/{}", sourceBucket, sourceKey);
-            downloadFromS3(sourceBucket, sourceKey, inputFile);
+            // 2. Generate a presigned GET URL for the source MP4 — FFmpeg streams
+            // directly from S3 over HTTP, no local input file is downloaded.
+            log.info("HlsPackager: generating presigned source URL for s3://{}/{}", sourceBucket, sourceKey);
+            String inputUrl = storagePort.generatePresignedGetUrl(
+                    sourceBucket, sourceKey,
+                    Duration.ofSeconds(videoProperties.ffmpeg().timeoutSeconds()));
 
             // 3. Create per-resolution subdirectories (FFmpeg needs them pre-existing)
             for (VideoProperties.ResolutionProfile p : videoProperties.video().hls().resolutions()) {
                 Files.createDirectories(hlsOutputDir.resolve(p.label().toLowerCase()));
             }
 
-            // 4. Run FFmpeg
+            // 4. Run FFmpeg (reads the source directly from the presigned URL)
             log.info("HlsPackager: starting FFmpeg conversion videoId={}", videoId);
-            List<String> ffmpegCmd = commandBuilder.buildHlsCommand(inputFile, hlsOutputDir);
+            List<String> ffmpegCmd = commandBuilder.buildHlsCommand(inputUrl, hlsOutputDir);
             ffmpegExecutor.execute(ffmpegCmd, tempRoot);
             log.info("HlsPackager: FFmpeg completed videoId={}", videoId);
 
@@ -94,13 +100,6 @@ public class HlsPackager {
     }
 
     // ── Private helpers ──────────────────────────────────────────────────────
-
-    private void downloadFromS3(String bucket, String key, Path target) throws IOException {
-        s3Client.getObject(
-                req -> req.bucket(bucket).key(key),
-                target
-        );
-    }
 
     private void uploadDirectory(Path dir, String bucket, String prefix,
                                   List<String> uploadedKeys) throws IOException {

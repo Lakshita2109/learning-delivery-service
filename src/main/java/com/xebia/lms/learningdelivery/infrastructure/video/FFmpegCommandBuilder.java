@@ -40,11 +40,12 @@ public class FFmpegCommandBuilder {
     /**
      * Builds the complete FFmpeg argument list for multi-bitrate HLS output.
      *
-     * @param inputFile   path to the source MP4
+     * @param inputUrl    source media location — a local file path or a remote
+     *                    (e.g. presigned S3) HTTP(S) URL; FFmpeg reads either natively
      * @param outputDir   directory where HLS files will be written
      * @return            list of command arguments (suitable for {@link ProcessBuilder})
      */
-    public List<String> buildHlsCommand(Path inputFile, Path outputDir) {
+    public List<String> buildHlsCommand(String inputUrl, Path outputDir) {
         List<VideoProperties.ResolutionProfile> profiles =
                 videoProperties.video().hls().resolutions();
         int segDuration = videoProperties.video().hls().segmentDurationSeconds();
@@ -54,7 +55,7 @@ public class FFmpegCommandBuilder {
         cmd.add(videoProperties.ffmpeg().executable());
 
         // Input
-        cmd.addAll(List.of("-y", "-i", inputFile.toString()));
+        cmd.addAll(List.of("-y", "-i", inputUrl));
 
         // Filter complex: split video into N streams
         StringBuilder filterComplex = new StringBuilder("[v:0]split=").append(count);

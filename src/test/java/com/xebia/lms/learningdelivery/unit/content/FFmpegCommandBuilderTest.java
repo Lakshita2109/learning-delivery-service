@@ -50,7 +50,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command starts with ffmpeg executable")
     void command_startsWithExecutable() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/input.mp4"), Path.of("/tmp/output"));
+                "/tmp/input.mp4", Path.of("/tmp/output"));
 
         assertThat(cmd).isNotEmpty();
         assertThat(cmd.get(0)).isEqualTo("/usr/bin/ffmpeg");
@@ -60,7 +60,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command contains -i input flag")
     void command_containsInputFlag() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/test/input.mp4"), Path.of("/tmp/test/hls"));
+                "/tmp/test/input.mp4", Path.of("/tmp/test/hls"));
 
         assertThat(cmd).contains("-i", "/tmp/test/input.mp4");
     }
@@ -69,7 +69,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command contains -hls_time segment duration")
     void command_containsHlsTime() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/input.mp4"), Path.of("/tmp/hls"));
+                "/tmp/input.mp4", Path.of("/tmp/hls"));
 
         assertThat(cmd).contains("-hls_time", "10");
     }
@@ -78,7 +78,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command contains -filter_complex for 3 resolution splits")
     void command_containsFilterComplex() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/input.mp4"), Path.of("/tmp/hls"));
+                "/tmp/input.mp4", Path.of("/tmp/hls"));
 
         int fcIdx = cmd.indexOf("-filter_complex");
         assertThat(fcIdx).isGreaterThanOrEqualTo(0);
@@ -90,7 +90,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command contains -hls_playlist_type vod")
     void command_containsVodType() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/input.mp4"), Path.of("/tmp/hls"));
+                "/tmp/input.mp4", Path.of("/tmp/hls"));
 
         assertThat(cmd).contains("-hls_playlist_type", "vod");
     }
@@ -99,7 +99,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command contains master playlist name")
     void command_containsMasterPlaylist() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/input.mp4"), Path.of("/tmp/hls"));
+                "/tmp/input.mp4", Path.of("/tmp/hls"));
 
         assertThat(cmd).contains("-master_pl_name", "master.m3u8");
     }
@@ -108,7 +108,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command encodes at 3 bitrate levels")
     void command_containsThreeBitrateLevels() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/input.mp4"), Path.of("/tmp/hls"));
+                "/tmp/input.mp4", Path.of("/tmp/hls"));
 
         // Check for per-stream video bitrate flags
         assertThat(cmd).contains("-b:v:0", "3000k");
@@ -120,7 +120,7 @@ class FFmpegCommandBuilderTest {
     @DisplayName("generated command forces libx264 codec")
     void command_usesH264Codec() {
         List<String> cmd = builder.buildHlsCommand(
-                Path.of("/tmp/input.mp4"), Path.of("/tmp/hls"));
+                "/tmp/input.mp4", Path.of("/tmp/hls"));
 
         assertThat(cmd).contains("-c:v:0", "libx264");
     }
