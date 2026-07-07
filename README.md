@@ -118,8 +118,9 @@ Trainer → POST /videos/{id}/complete-upload
         ← 202 Accepted
 
 VideoConversionWorker (scheduled, every 5s)
-  → downloads MP4 from S3
-  → runs FFmpeg (multi-bitrate HLS: 720p, 480p, 360p)
+  → generates a presigned S3 GET URL for the source MP4
+  → runs FFmpeg, reading the source directly from S3 via the presigned URL (no local download)
+  → FFmpeg generates multi-bitrate HLS (720p, 480p, 360p)
   → uploads HLS files to S3
   → marks video READY
 
